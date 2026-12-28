@@ -1,0 +1,47 @@
+---
+import Icon from './Icon.astro';
+import { about, contactHref } from '../lib/site';
+---
+
+<section id="conocenos" class="bg-white" aria-labelledby="titulo-conocenos">
+  <div class="shell grid gap-12 py-20 lg:grid-cols-12 lg:gap-10 lg:py-28">
+    <div class="lg:col-span-7">
+      <p class="eyebrow">Conócenos</p>
+      <h2
+        id="titulo-conocenos"
+        class="mt-5 max-w-3xl text-[clamp(1.75rem,1.3rem+1.6vw,3rem)] leading-[1.1] tracking-[-0.025em]"
+      >
+        {about.title}
+      </h2>
+      <div class="mt-8 space-y-5 text-[1.0625rem] leading-relaxed lg:text-lg">
+        {about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+      </div>
+      <a href={contactHref('referencias')} class="link-arrow mt-8 text-lg">
+        {about.referenceCta}
+        <Icon name="arrow-up-right" size={18} strokeWidth={2.25} />
+      </a>
+    </div>
+
+    <aside class="lg:col-span-5 lg:pt-16" aria-label="Datos del servicio">
+      <div class="rounded-(--radius-card) bg-ice-100 p-8 lg:p-10">
+        <p class="text-[0.8125rem] font-bold tracking-[0.14em] text-navy-800 uppercase">Lo que nos respalda</p>
+        <ul class="mt-6 divide-y divide-ice-300">
+          {
+            about.facts.map((fact) => (
+              <li class="flex items-start gap-4 py-5 first:pt-0 last:pb-0">
+                <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-accent-600">
+                  <Icon name="check" size={18} strokeWidth={2.5} />
+                </span>
+                <span class="text-lg leading-snug font-medium text-navy-950">{fact}</span>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="mt-6 border-t border-ice-300 pt-6 text-sm leading-relaxed text-ink-500">
+          Honomedics gestiona el cobro de honorarios médicos. No es un centro de atención médica ni brinda servicios
+          clínicos.
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>

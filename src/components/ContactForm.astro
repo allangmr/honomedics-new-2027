@@ -1,0 +1,110 @@
+---
+import Icon from './Icon.astro';
+import { contact, subjects } from '../lib/site';
+---
+
+<form
+  id="formulario-contacto"
+  action="/api/contacto"
+  method="POST"
+  class="grid gap-6"
+  aria-describedby="aviso-privacidad"
+  data-whatsapp={contact.whatsappHref}
+>
+  <!-- Campo trampa: oculto para personas, visible para bots simples -->
+  <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+    <label for="sitio_web">No complete este campo</label>
+    <input id="sitio_web" name="sitio_web" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+  <input type="hidden" name="inicio" id="inicio" value="" />
+
+  <div class="grid gap-6 sm:grid-cols-2">
+    <div class="field">
+      <label for="nombre" class="field-label">Nombre</label>
+      <input
+        id="nombre"
+        name="nombre"
+        type="text"
+        class="field-input"
+        required
+        maxlength="80"
+        autocomplete="name"
+        aria-describedby="error-nombre"
+      />
+      <p id="error-nombre" class="field-hint text-[#b42318] empty:hidden" data-error-for="nombre"></p>
+    </div>
+    <div class="field">
+      <label for="email" class="field-label">Correo electrónico</label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        class="field-input"
+        required
+        maxlength="120"
+        autocomplete="email"
+        inputmode="email"
+        aria-describedby="error-email"
+      />
+      <p id="error-email" class="field-hint text-[#b42318] empty:hidden" data-error-for="email"></p>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="asunto" class="field-label">Asunto <span class="font-normal text-ink-500">(opcional)</span></label>
+    <div class="relative">
+      <select id="asunto" name="asunto" class="field-input appearance-none pr-11" aria-describedby="error-asunto">
+        <option value="">Seleccione una opción</option>
+        {subjects.map((s) => <option value={s.value}>{s.label}</option>)}
+      </select>
+      <Icon
+        name="arrow-right"
+        size={18}
+        class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 rotate-90 text-navy-800"
+        strokeWidth={2}
+      />
+    </div>
+    <p id="error-asunto" class="field-hint text-[#b42318] empty:hidden" data-error-for="asunto"></p>
+  </div>
+
+  <div class="field">
+    <label for="mensaje" class="field-label">Mensaje <span class="font-normal text-ink-500">(opcional)</span></label>
+    <textarea
+      id="mensaje"
+      name="mensaje"
+      class="field-input"
+      rows="5"
+      maxlength="2000"
+      aria-describedby="aviso-privacidad error-mensaje"></textarea>
+    <p id="aviso-privacidad" class="field-hint">
+      Para proteger la privacidad de sus pacientes, no incluya nombres, diagnósticos ni expedientes clínicos.
+    </p>
+    <p id="error-mensaje" class="field-hint text-[#b42318] empty:hidden" data-error-for="mensaje"></p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
+    <button type="submit" class="btn btn-primary px-7 py-4 text-lg" data-submit>
+      <span data-submit-label>Enviar solicitud</span>
+      <Icon name="arrow-up-right" size={20} strokeWidth={2.5} />
+    </button>
+    <p class="text-sm text-ink-500">
+      ¿Prefiere escribirnos ahora?{' '}
+      <a
+        href={contact.whatsappHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-bold text-navy-800 underline decoration-accent-300 decoration-2 underline-offset-4 hover:text-accent-600"
+      >
+        WhatsApp
+      </a>
+    </p>
+  </div>
+
+  <div
+    role="status"
+    aria-live="polite"
+    data-form-status
+    class="rounded-(--radius-control) p-4 text-[1rem] leading-relaxed empty:hidden"
+  >
+  </div>
+</form>

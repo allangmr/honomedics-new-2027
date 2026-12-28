@@ -1,0 +1,37 @@
+---
+import Icon from './Icon.astro';
+import { faqs } from '../lib/site';
+---
+
+<section id="preguntas" class="bg-ice-100" aria-labelledby="titulo-preguntas">
+  <div class="shell grid gap-10 py-20 lg:grid-cols-12 lg:gap-12 lg:py-28">
+    <div class="lg:col-span-4">
+      <p class="eyebrow">Preguntas frecuentes</p>
+      <h2
+        id="titulo-preguntas"
+        class="mt-5 text-[clamp(1.75rem,1.3rem+1.6vw,3rem)] leading-[1.1] tracking-[-0.025em]"
+      >
+        Lo que suelen preguntarnos los médicos.
+      </h2>
+      <p class="mt-5 leading-relaxed text-ink-500">
+        Si su pregunta no está aquí, escríbanos y con gusto la responderemos.
+      </p>
+    </div>
+
+    <div class="lg:col-span-8">
+      {
+        faqs.map((faq, index) => (
+          <details class="group border-t border-ice-300 last:border-b" open={index === 0}>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[1.0625rem] font-bold text-navy-950 transition-colors hover:text-accent-600 [&::-webkit-details-marker]:hidden lg:text-lg">
+              {faq.question}
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-navy-800 transition-transform duration-300 group-open:rotate-45">
+                <Icon name="plus" size={18} strokeWidth={2.25} />
+              </span>
+            </summary>
+            <p class="max-w-2xl pb-6 leading-relaxed text-ink-700">{faq.answer}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>

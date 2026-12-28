@@ -1,0 +1,17 @@
+# Dependencias y salida de compilación
+node_modules/
+dist/
+.astro/
+
+# Secretos: nunca se versionan
+.env
+.env.*
+!.env.example
+
+# Sistema y editor
+.DS_Store
+.vscode/
+*.log
+
+# Caché local de T3 Code
+.atl/

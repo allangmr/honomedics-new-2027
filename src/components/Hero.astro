@@ -1,0 +1,153 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Icon from './Icon.astro';
+import { hero } from '../lib/site';
+import heroDesktop from '../assets/hero/hero-honomedics.png';
+import heroMobile from '../assets/hero/hero-honomedics-mobile.png';
+
+type Format = 'avif' | 'webp';
+
+/** Genera un srcset con variantes responsivas a partir de un recurso local. */
+async function srcset(src: ImageMetadata, widths: number[], format: Format): Promise<string> {
+  const entries = await Promise.all(
+    widths.map(async (width) => {
+      const image = await getImage({ src, width, format });
+      return `${image.src} ${width}w`;
+    }),
+  );
+  return entries.join(', ');
+}
+
+const desktopWidths = [1200, 1600, 1920];
+const mobileWidths = [480, 768, 1024];
+
+// Atributo src de respaldo: variante WebP ya generada (nunca el PNG original).
+const fallbackSrc = (await getImage({ src: heroDesktop, width: 1200, format: 'webp' })).src;
+
+const [desktopAvif, desktopWebp, mobileAvif, mobileWebp] = await Promise.all([
+  srcset(heroDesktop, desktopWidths, 'avif'),
+  srcset(heroDesktop, desktopWidths, 'webp'),
+  srcset(heroMobile, mobileWidths, 'avif'),
+  srcset(heroMobile, mobileWidths, 'webp'),
+]);
+---
+
+<section id="inicio" class="relative isolate overflow-hidden bg-ice-50" aria-labelledby="titulo-portada">
+  <!-- Capa de texto, independiente de la fotografía -->
+  <div class="shell relative z-10 pt-12 pb-6 lg:flex lg:min-h-[clamp(560px,43vw,720px)] lg:items-center lg:pt-0 lg:pb-0">
+    <div class="max-w-xl lg:max-w-none lg:basis-[58%] xl:basis-[52%]">
+      <p class="eyebrow">{hero.eyebrow}</p>
+      <h1
+        id="titulo-portada"
+        class="mt-6 text-[clamp(2rem,1.1rem+3.4vw,4.5rem)] leading-[1.05] font-bold tracking-[-0.035em] text-navy-950"
+      >
+        {
+          hero.title.map((line) => (
+            <span class="block">
+              {line.serif ? (
+                <em class="display-italic text-accent-500 tracking-[-0.02em]">{line.text}</em>
+              ) : (
+                line.text
+              )}
+            </span>
+          ))
+        }
+      </h1>
+      <p class="mt-7 max-w-xl text-[clamp(1.0625rem,1rem+0.3vw,1.25rem)] leading-[1.5] text-ink-700">
+        {hero.lead}
+      </p>
+
+      <div class="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <a href={hero.primaryCta.href} class="btn btn-primary px-7 py-4 text-lg">
+          {hero.primaryCta.label}
+          <Icon name="arrow-up-right" size={20} strokeWidth={2.5} />
+        </a>
+        <a
+          href={hero.secondaryCta.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-12 items-center gap-2 text-lg font-medium text-navy-950 underline decoration-accent-300 decoration-2 underline-offset-8 transition-colors hover:text-accent-600"
+        >
+          <Icon name="whatsapp" size={24} />
+          {hero.secondaryCta.label}
+          <span class="sr-only">(abre WhatsApp en una nueva ventana)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!--
+    Capa fotográfica: un único <picture>. En escritorio es el fondo absoluto;
+    en móvil/tableta es un bloque bajo el texto con un recorte que centra el rostro.
+    El retrato es ilustrativo: texto alternativo vacío.
+  -->
+  <div class="relative lg:contents">
+    <svg
+      class="pointer-events-none absolute inset-0 z-10 h-full w-full lg:hidden"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      fill="none"
+    >
+      <circle cx="129.8" cy="95.8" r="130" stroke="rgba(0,159,227,0.7)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+      <circle cx="129.8" cy="95.8" r="133" stroke="rgba(0,159,227,0.35)" stroke-width="1.25" vector-effect="non-scaling-stroke" />
+    </svg>
+    <picture class="block lg:absolute lg:inset-0 lg:-z-20 lg:block">
+      <source media="(max-width: 1023px)" srcset={mobileAvif} type="image/avif" sizes="100vw" />
+      <source media="(max-width: 1023px)" srcset={mobileWebp} type="image/webp" sizes="100vw" />
+      <source media="(min-width: 1024px)" srcset={desktopAvif} type="image/avif" sizes="100vw" />
+      <source media="(min-width: 1024px)" srcset={desktopWebp} type="image/webp" sizes="100vw" />
+      <img
+        src={fallbackSrc}
+        width={heroDesktop.width}
+        height={heroDesktop.height}
+        alt=""
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
+        class="aspect-[1021/1000] w-full object-cover object-[50%_0%] lg:aspect-auto lg:h-full lg:object-[72%_20%]"
+      />
+    </picture>
+    <!-- Fusión del borde superior con el fondo celeste (solo móvil) -->
+    <div
+      class="absolute inset-x-0 top-0 -z-10 h-20 bg-[linear-gradient(180deg,var(--color-ice-50)_0%,rgba(244,250,255,0)_100%)] lg:hidden"
+      aria-hidden="true"
+    >
+    </div>
+  </div>
+
+  <!-- Degradado hacia blanco hielo (solo escritorio) -->
+  <div
+    class="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#f4faff_0%,rgba(244,250,255,0.94)_22%,rgba(244,250,255,0.72)_42%,rgba(244,250,255,0.18)_62%,rgba(244,250,255,0)_78%)] lg:block"
+    aria-hidden="true"
+  >
+  </div>
+
+  <!-- Arcos paralelos decorativos (solo escritorio). Coordenadas relativas al hero:
+       el arco discurre entre el final del texto (≤ 53 %) y el retrato (≥ 66 %). -->
+  <svg
+    class="pointer-events-none absolute inset-0 -z-10 hidden h-full w-full lg:block"
+    viewBox="0 0 100 100"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+    fill="none"
+  >
+    <ellipse cx="95" cy="100" rx="42" ry="150" stroke="rgba(0,159,227,0.7)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+    <ellipse cx="95" cy="100" rx="41" ry="147" stroke="rgba(0,159,227,0.35)" stroke-width="1.25" vector-effect="non-scaling-stroke" />
+  </svg>
+
+  <!-- Única pieza flotante del hero -->
+  <div
+    class="absolute bottom-5 left-5 z-10 flex items-center gap-4 rounded-2xl bg-white py-3.5 pr-6 pl-3.5 shadow-soft lg:bottom-12 lg:right-[calc(var(--gutter)+2rem)] lg:left-auto lg:gap-5 lg:py-4 lg:pr-8 lg:pl-4"
+  >
+    <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-ice-100 text-accent lg:size-14">
+      <Icon name="check-badge" size={30} strokeWidth={1.75} />
+    </span>
+    <span class="h-9 w-px bg-ink-200" aria-hidden="true"></span>
+    <p class="text-navy-950">
+      <strong class="block text-lg leading-tight font-bold lg:text-xl">{hero.experience.strong}</strong>
+      <span class="block text-[0.9375rem] leading-tight text-ink-700 lg:text-lg">{hero.experience.rest}</span>
+    </p>
+  </div>
+</section>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://honomedics.com/sitemap-index.xml

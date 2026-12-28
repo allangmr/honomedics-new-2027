@@ -1,0 +1,63 @@
+---
+import Icon from './Icon.astro';
+import SectionHeading from './SectionHeading.astro';
+import { commission, contactHref, steps } from '../lib/site';
+---
+
+<section id="como-funciona" class="bg-ice-100" aria-labelledby="titulo-como-funciona">
+  <div class="shell py-20 lg:py-28">
+    <SectionHeading
+      id="titulo-como-funciona"
+      eyebrow="Cómo funciona"
+      title="Usted delega el trámite. Nosotros damos seguimiento."
+      intro="Delegar el cobro de sus honorarios no debería complicarle la consulta. El proceso se reduce a tres pasos."
+    />
+
+    <ol class="relative mt-14 grid gap-10 lg:mt-20 lg:grid-cols-3 lg:gap-8">
+      <!-- Línea de conexión (escritorio) -->
+      <div class="absolute top-6 right-[16.6%] left-[16.6%] hidden h-px lg:block" aria-hidden="true">
+        <div class="h-px w-full bg-accent-300"></div>
+      </div>
+      {
+        steps.map((step, index) => (
+          <li class="relative grid grid-cols-[auto_1fr] gap-x-5 lg:block">
+            <span class="relative z-10 flex size-12 items-center justify-center rounded-full bg-navy-800 text-white shadow-[0_0_0_6px_var(--color-ice-100)]">
+              <span class="font-serif text-xl italic">{index + 1}</span>
+            </span>
+            <div class="lg:mt-7">
+              <h3 class="text-[1.25rem] leading-snug font-bold lg:text-[1.5rem]">{step.title}</h3>
+              <p class="mt-3 max-w-md leading-relaxed text-ink-700">{step.description}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <!-- Bloque destacado: comisión -->
+    <div class="mt-16 grid overflow-hidden rounded-(--radius-card) bg-navy-800 text-white lg:mt-24 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+      <div class="p-8 lg:p-12">
+        <p class="flex items-center gap-3 text-[0.8125rem] font-bold tracking-[0.14em] uppercase text-accent-300">
+          <Icon name="wallet" size={20} strokeWidth={1.75} />
+          Honorarios por el servicio
+        </p>
+        <p class="display-italic mt-5 text-[clamp(1.5rem,1.2rem+1.2vw,2.25rem)] leading-[1.2] text-white">
+          {commission.title}
+        </p>
+        <p class="mt-4 max-w-xl text-lg leading-relaxed text-white/80">{commission.description}</p>
+      </div>
+      <div class="border-t border-white/15 p-8 lg:border-t-0 lg:border-l lg:p-12">
+        <p class="text-sm font-bold tracking-[0.14em] text-white/70 uppercase">Condiciones</p>
+        <p class="mt-3 leading-relaxed text-white/85">
+          Consulte las condiciones directamente con el equipo antes de iniciar cualquier trámite.
+        </p>
+        <a
+          href={contactHref('condiciones')}
+          class="mt-6 inline-flex min-h-12 items-center gap-2 rounded-(--radius-control) bg-white px-5 py-3 font-bold text-navy-800 transition-colors hover:bg-ice-100"
+        >
+          Consultar las condiciones
+          <Icon name="arrow-up-right" size={18} strokeWidth={2.25} />
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

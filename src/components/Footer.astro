@@ -1,0 +1,85 @@
+---
+import { Image } from 'astro:assets';
+import { contact, nav, site } from '../lib/site';
+import logo from '../assets/brand/honomedics-logo.png';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-ice-200 bg-white" aria-labelledby="titulo-pie">
+  <h2 id="titulo-pie" class="sr-only">Pie de página</h2>
+  <div class="shell grid gap-10 py-14 lg:grid-cols-12 lg:gap-8 lg:py-16">
+    <div class="lg:col-span-5">
+      <a href="/#inicio" class="inline-block" aria-label={`${site.name}: ir al inicio`}>
+        <Image
+          src={logo}
+          width={240}
+          height={204}
+          format="webp"
+          alt=""
+          class="h-16 w-auto"
+          loading="lazy"
+          decoding="async"
+        />
+      </a>
+      <p class="mt-5 max-w-sm leading-relaxed text-ink-700">
+        Honomedics tramita sus reclamos y da seguimiento al cobro de sus honorarios médicos ante aseguradoras y
+        hospitales en Panamá.
+      </p>
+    </div>
+
+    <nav class="lg:col-span-3" aria-label="Enlaces del pie">
+      <p class="text-[0.8125rem] font-bold tracking-[0.14em] text-ink-500 uppercase">Sitio</p>
+      <ul class="mt-4 space-y-3">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} class="font-medium text-navy-950 hover:text-accent-600">
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a href="/#contacto" class="font-medium text-navy-950 hover:text-accent-600">Contacto</a>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="lg:col-span-4">
+      <p class="text-[0.8125rem] font-bold tracking-[0.14em] text-ink-500 uppercase">Contacto</p>
+      <ul class="mt-4 space-y-3">
+        <li>
+          <a href={contact.phoneHref} class="font-medium text-navy-950 hover:text-accent-600">
+            {contact.phoneDisplay}
+          </a>
+        </li>
+        <li>
+          <a href={`mailto:${contact.email}`} class="font-medium text-navy-950 hover:text-accent-600">
+            {contact.email}
+          </a>
+        </li>
+        <li>
+          <a
+            href={contact.whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-navy-950 hover:text-accent-600"
+          >
+            WhatsApp
+          </a>
+        </li>
+        <li class="pt-2 text-ink-500">
+          {contact.hours.days}, {contact.hours.time}. {contact.hours.note}.
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="border-t border-ice-200">
+    <div class="shell flex flex-col gap-2 py-6 text-sm text-ink-500 sm:flex-row sm:items-center sm:justify-between">
+      <p>© {year} {site.name}. Todos los derechos reservados.</p>
+      <p>Honomedics gestiona cobros; no es un centro de atención médica.</p>
+    </div>
+  </div>
+</footer>
