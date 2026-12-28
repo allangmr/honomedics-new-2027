@@ -11,7 +11,8 @@
     "check": "astro check",
     "test": "vitest run",
     "assets:prepare": "node scripts/prepare-assets.mjs",
-    "capturas": "node scripts/capturas.mjs"
+    "capturas": "node scripts/capturas.mjs",
+    "test:formulario": "node scripts/prueba-formulario.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.2",

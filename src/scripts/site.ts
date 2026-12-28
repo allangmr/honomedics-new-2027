@@ -167,9 +167,15 @@ function setupForm(): void {
     render('sending', 'Enviando su solicitud…', false);
 
     try {
+      // Se envía como application/x-www-form-urlencoded, el mismo formato del
+      // envío sin JavaScript (FormData lo enviaría como multipart/form-data).
+      const fields = new URLSearchParams();
+      new FormData(form).forEach((value, key) => {
+        fields.append(key, typeof value === 'string' ? value : value.name);
+      });
       const response = await fetch(form.action, {
         method: 'POST',
-        body: new FormData(form),
+        body: fields,
         headers: { Accept: 'application/json' },
       });
       const data: unknown = await response.json().catch(() => null);
