@@ -6,7 +6,7 @@ Sitio institucional de Honomedics construido con **Astro 7**, **TypeScript estri
 
 ## Requisitos
 
-- **Node.js ≥ 22.23.4** (requisito de Astro 7; recomendado Node 24 LTS) y npm.
+- **Node.js ≥ 22.23.4** (requisito de Astro 7; recomendado Node 24 LTS, versión fijada en `.nvmrc`) y npm.
 - Una cuenta de [Resend](https://resend.com) con un dominio verificado para el envío real de correos (solo en producción).
 
 Compruebe la versión con `node -v`.
@@ -58,7 +58,7 @@ Las pruebas automáticas cubren: envío correcto (con un proveedor simulado), va
 
 ## Despliegue
 
-### Servidor Node (recomendado, `@astrojs/node` en modo `standalone`)
+### Servidor Node (`@astrojs/node` en modo `standalone`)
 
 ```bash
 npm ci
@@ -70,9 +70,21 @@ HOST=0.0.0.0 PORT=4321 node dist/server/entry.mjs
 - El límite de solicitudes del formulario se guarda **en memoria**. Con varias instancias del servidor, cada instancia lleva su propio contador; si necesita un límite compartido, sustituya `SlidingWindowRateLimiter` por un almacén compartido (por ejemplo, Redis).
 - Las rutas antiguas `/conocenos/`, `/contacto/` y `/contacto-honorarios-medicos/` responden **308** hacia `/#conocenos` y `/#contacto` desde este servidor.
 
-### Alojamiento estático (Netlify, Cloudflare Pages, Vercel, etc.)
+### Vercel (recomendado si usa esta plataforma)
 
-Las páginas de contenido son estáticas. Para el formulario necesita una función de servidor compatible con el adaptador correspondiente de Astro. En ese caso, configure las redirecciones permanentes con el mecanismo del alojamiento (por ejemplo, `_redirects` en Netlify):
+La configuración elige automáticamente el adaptador de Vercel (`@astrojs/vercel`) cuando detecta la plataforma, y el de Node en cualquier otro caso.
+
+1. En Vercel, **Add New → Project** e importe el repositorio `honomedics-new-2027`. Vercel detecta Astro; no hace falta cambiar el comando de compilación (`npm run build`).
+2. En **Settings → Environment Variables**, añada `RESEND_API_KEY`, `CONTACT_FROM` y `CONTACT_TO` para los entornos Production y Preview.
+3. Despliegue de nuevo. Cada envío a `main` publica automáticamente una versión nueva.
+
+En Vercel el formulario y las redirecciones se ejecutan como funciones serverless. El límite de solicitudes se guarda en la memoria de cada función, así que es aproximado: cada instancia lleva su propio contador.
+
+### Otros alojamientos
+
+**Servidor Node**: el proyecto funciona sin cambios en cualquier servidor con Node.js.
+
+**Netlify, Cloudflare Pages, etc.**: las páginas de contenido son estáticas, pero el formulario necesita el adaptador correspondiente de Astro (por ejemplo `@astrojs/netlify` o `@astrojs/cloudflare`) en lugar del de Node. En ese caso, configure también las redirecciones permanentes con el mecanismo del alojamiento, por ejemplo `_redirects` en Netlify:
 
 ```
 /conocenos/                     /#conocenos   301

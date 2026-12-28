@@ -15,3 +15,6 @@ dist/
 
 # Caché local de T3 Code
 .atl/
+
+# Vercel (CLI)
+.vercel/
