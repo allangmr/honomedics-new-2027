@@ -11,12 +11,15 @@ import type { Mailer } from './mailer';
 import type { ContactConfig } from './config';
 import type { SlidingWindowRateLimiter } from './rateLimit';
 import { LIMITS, isEmailAddress, validateContact } from './validate';
+import { TURNSTILE_FIELD, verifyTurnstile, type TurnstileFetcher } from './turnstile';
 
 export interface ContactDeps {
   mailer: Mailer | null;
   config: ContactConfig;
   limiter: SlidingWindowRateLimiter;
   now?: () => number;
+  /** Cliente de red para la verificación de Turnstile (se puede sustituir en pruebas). */
+  turnstileFetch?: TurnstileFetcher;
 }
 
 export class BodyTooLargeError extends Error {
@@ -66,6 +69,9 @@ const MESSAGES = {
   notConfigured: 'El formulario no está disponible en este momento.',
   providerError: 'No pudimos enviar su solicitud. Intente de nuevo en unos minutos.',
   wrongType: 'Formato de envío no válido.',
+  captchaMissing: 'Confirme que no es un robot y vuelva a enviar el formulario.',
+  captchaInvalid: 'No pudimos confirmar que el envío sea legítimo. Vuelva a intentarlo.',
+  captchaUnavailable: 'No pudimos verificar el envío en este momento. Intente de nuevo en unos minutos.',
 } as const;
 
 function escapeHtml(value: string): string {
@@ -104,7 +110,7 @@ function jsonResponse(status: number, payload: unknown): Response {
 }
 
 export async function handleContact(request: Request, clientAddress: string | undefined, deps: ContactDeps): Promise<Response> {
-  const { mailer, config, limiter } = deps;
+  const { mailer, config, limiter, turnstileFetch } = deps;
   const now = deps.now ?? (() => Date.now());
   const wantsJson = (request.headers.get('accept') ?? '').includes('application/json');
 
@@ -160,6 +166,34 @@ export async function handleContact(request: Request, clientAddress: string | un
     const elapsed = now() - startedAt;
     if (elapsed < MIN_FILL_TIME_MS || elapsed > MAX_FILL_TIME_MS) {
       return reply(200, { ok: true, message: MESSAGES.success }, 'Gracias. Recibimos su solicitud.', []);
+    }
+  }
+
+  // Cloudflare Turnstile: si hay clave secreta, el token es obligatorio y se
+  // valida con Cloudflare. Sin respuesta de Cloudflare no se acepta el envío.
+  const { secret: turnstileSecret } = config.turnstile;
+  if (turnstileSecret) {
+    const token = (form.get(TURNSTILE_FIELD) ?? '').trim();
+    if (!token) {
+      return reply(400, { ok: false, error: 'captcha', errors: { captcha: MESSAGES.captchaMissing } }, 'Confirmación necesaria', [
+        MESSAGES.captchaMissing,
+      ]);
+    }
+    const check = await verifyTurnstile(token, turnstileSecret, {
+      remoteIp: ipKey === 'unknown' ? undefined : ipKey,
+      fetch: turnstileFetch,
+    });
+    if (!check.ok) {
+      // Nunca se registra el token ni la clave.
+      console.warn(`[contacto] Turnstile rechazó el envío (${check.reason}): ${check.codes.join(', ') || 'sin detalle'}`);
+      if (check.reason === 'unavailable') {
+        return reply(503, { ok: false, error: 'captcha_unavailable' }, 'No pudimos verificar el envío', [
+          MESSAGES.captchaUnavailable,
+        ]);
+      }
+      return reply(400, { ok: false, error: 'captcha', errors: { captcha: MESSAGES.captchaInvalid } }, 'Confirmación necesaria', [
+        MESSAGES.captchaInvalid,
+      ]);
     }
   }
 

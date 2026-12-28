@@ -1,6 +1,10 @@
 ---
 import Icon from './Icon.astro';
 import { contact, subjects } from '../lib/site';
+import { loadTurnstileSiteKey } from '../lib/contact/config';
+
+// Clave pública: el widget solo se muestra si está definida.
+const turnstileSiteKey = loadTurnstileSiteKey();
 ---
 
 <form
@@ -81,6 +85,21 @@ import { contact, subjects } from '../lib/site';
     </p>
     <p id="error-mensaje" class="field-hint text-[#b42318] empty:hidden" data-error-for="mensaje"></p>
   </div>
+
+  {
+    turnstileSiteKey && (
+      <div class="field">
+        <div
+          class="cf-turnstile"
+          data-sitekey={turnstileSiteKey}
+          data-theme="light"
+          data-language="es"
+          data-size="flexible"
+        />
+        <script is:inline async defer src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>
+      </div>
+    )
+  }
 
   <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
     <button type="submit" class="btn btn-primary px-7 py-4 text-lg" data-submit>

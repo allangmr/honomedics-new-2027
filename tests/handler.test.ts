@@ -3,7 +3,8 @@ import { handleContact, type ContactDeps } from '../src/lib/contact/handler';
 import { SlidingWindowRateLimiter } from '../src/lib/contact/rateLimit';
 import type { Mailer, MailInput } from '../src/lib/contact/mailer';
 import { composeMail, escapeHtml } from '../src/lib/contact/message';
-import { loadContactConfig } from '../src/lib/contact/config';
+import { loadContactConfig, loadTurnstileConfig } from '../src/lib/contact/config';
+import { TURNSTILE_FIELD, verifyTurnstile, type TurnstileFetcher } from '../src/lib/contact/turnstile';
 
 function createDeps(overrides: Partial<ContactDeps> & { nowMs?: number } = {}) {
   const sent: MailInput[] = [];
@@ -19,7 +20,12 @@ function createDeps(overrides: Partial<ContactDeps> & { nowMs?: number } = {}) {
     mailer,
     deps: {
       mailer,
-      config: { apiKey: 're_test', from: 'Honomedics <contacto@honomedics.com>', to: 'honomedics@gmail.com' },
+      config: {
+        apiKey: 're_test',
+        from: 'Honomedics <contacto@honomedics.com>',
+        to: 'honomedics@gmail.com',
+        turnstile: { siteKey: 'site-key', secret: undefined },
+      },
       limiter: new SlidingWindowRateLimiter(5, 60_000),
       now: () => clock,
       ...overrides,
@@ -144,7 +150,15 @@ describe('handleContact · validación y límites', () => {
 
 describe('handleContact · errores del proveedor y configuración', () => {
   it('sin API key responde 503 y nunca simula éxito', async () => {
-    const { deps, sent } = createDeps({ config: { apiKey: undefined, from: 'Honomedics <contacto@honomedics.com>', to: 'honomedics@gmail.com' }, mailer: null });
+    const { deps, sent } = createDeps({
+      config: {
+        apiKey: undefined,
+        from: 'Honomedics <contacto@honomedics.com>',
+        to: 'honomedics@gmail.com',
+        turnstile: { siteKey: undefined, secret: undefined },
+      },
+      mailer: null,
+    });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const response = await handleContact(post(validBody), 'ip', deps);
     expect(response.status).toBe(503);
@@ -196,5 +210,113 @@ describe('loadContactConfig', () => {
     expect(loadContactConfig({ CONTACT_TO: 'otro@correo.com' }).to).toBe('otro@correo.com');
     expect(() => loadContactConfig({ CONTACT_TO: 'x@y.com\r\nBcc: z@w.com' })).toThrow();
     expect(() => loadContactConfig({ CONTACT_FROM: 'sin arroba' })).toThrow();
+  });
+});
+
+describe('Cloudflare Turnstile', () => {
+  const turnstileDeps = (secret: string | undefined, fetcher?: TurnstileFetcher) => {
+    const sent: MailInput[] = [];
+    const mailer: Mailer = {
+      send: async (input) => {
+        sent.push(input);
+        return { id: 'correo-123' };
+      },
+    };
+    return {
+      sent,
+      fetcher,
+      deps: {
+        mailer,
+        config: {
+          apiKey: 're_test',
+          from: 'Honomedics <contacto@honomedics.com>',
+          to: 'honomedics@gmail.com',
+          turnstile: { siteKey: secret ? 'site-key' : undefined, secret },
+        },
+        limiter: new SlidingWindowRateLimiter(5, 60_000),
+        now: () => 1_700_000_000_000,
+        turnstileFetch: fetcher,
+      } satisfies ContactDeps,
+    };
+  };
+
+  it('sin clave secreta la verificación se omite (captcha desactivado)', async () => {
+    const { deps, sent } = turnstileDeps(undefined);
+    const response = await handleContact(post(validBody), 'ip', deps);
+    expect(response.status).toBe(200);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('con clave secreta, un envío sin token se rechaza con 400 y no envía correo', async () => {
+    const { deps, sent } = turnstileDeps('secret');
+    const response = await handleContact(post(validBody), 'ip', deps);
+    expect(response.status).toBe(400);
+    const payload = (await response.json()) as { error: string; errors: Record<string, string> };
+    expect(payload.error).toBe('captcha');
+    expect(payload.errors.captcha).toBeTruthy();
+    expect(sent).toHaveLength(0);
+  });
+
+  it('un token inválido se rechaza con 400 y no envía correo', async () => {
+    const fetcher: TurnstileFetcher = async () =>
+      new Response(JSON.stringify({ success: false, 'error-codes': ['invalid-input-response'] }), { status: 200 });
+    const { deps, sent } = turnstileDeps('secret', fetcher as never);
+    const body = new URLSearchParams({ ...validBody, [TURNSTILE_FIELD]: 'token-malo', inicio: String(PAGE_LOADED_AT) }).toString();
+    const response = await handleContact(post(validBody, {}, body), 'ip', deps);
+    expect(response.status).toBe(400);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('un token válido permite el envío y se envía la clave secreta a Cloudflare', async () => {
+    const seen: { body: FormData | null } = { body: null };
+    const fetcher: TurnstileFetcher = async (_input, init) => {
+      seen.body = init?.body as FormData;
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    };
+    const { deps, sent } = turnstileDeps('secret', fetcher as never);
+    const body = new URLSearchParams({ ...validBody, [TURNSTILE_FIELD]: 'token-bueno', inicio: String(PAGE_LOADED_AT) }).toString();
+    const response = await handleContact(post(validBody, {}, body), '190.1.2.3', deps);
+    expect(response.status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(seen.body?.get('secret')).toBe('secret');
+    expect(seen.body?.get('response')).toBe('token-bueno');
+    expect(seen.body?.get('remoteip')).toBe('190.1.2.3');
+  });
+
+  it('sin respuesta de Cloudflare el envío se rechaza (nunca se acepta a ciegas)', async () => {
+    const fetcher: TurnstileFetcher = async () => {
+      throw new Error('fallo de red');
+    };
+    const { deps, sent } = turnstileDeps('secret', fetcher as never);
+    const body = new URLSearchParams({ ...validBody, [TURNSTILE_FIELD]: 'token', inicio: String(PAGE_LOADED_AT) }).toString();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const response = await handleContact(post(validBody, {}, body), 'ip', deps);
+    expect(response.status).toBe(503);
+    expect(sent).toHaveLength(0);
+    warn.mockRestore();
+  });
+});
+
+describe('verifyTurnstile', () => {
+  it('devuelve invalid para un token rechazado y unavailable para errores de configuración', async () => {
+    const invalid = await verifyTurnstile('t', 's', { fetch: async () => new Response(JSON.stringify({ success: false, 'error-codes': ['invalid-input-response'] })) });
+    expect(invalid).toEqual({ ok: false, reason: 'invalid', codes: ['invalid-input-response'] });
+    const unavailable = await verifyTurnstile('t', 's', { fetch: async () => new Response(JSON.stringify({ success: false, 'error-codes': ['invalid-input-secret'] })) });
+    expect('reason' in unavailable && unavailable.reason).toBe('unavailable');
+  });
+
+  it('un error HTTP de Cloudflare se trata como servicio no disponible', async () => {
+    const result = await verifyTurnstile('t', 's', { fetch: async () => new Response('', { status: 500 }) });
+    expect(result).toEqual({ ok: false, reason: 'unavailable', codes: ['http_500'] });
+  });
+});
+
+describe('loadTurnstileConfig / loadContactConfig con Turnstile', () => {
+  it('lee las dos claves y exige la secreta si hay clave pública', () => {
+    expect(loadTurnstileConfig({})).toEqual({ siteKey: undefined, secret: undefined });
+    expect(loadTurnstileConfig({ TURNSTILE_SITE_KEY: ' 0xAAAA ', TURNSTILE_SECRET_KEY: ' 0xBBB ' })).toEqual({ siteKey: '0xAAAA', secret: '0xBBB' });
+    expect(() => loadContactConfig({ TURNSTILE_SITE_KEY: '0xAAAA' })).toThrow(/TURNSTILE_SECRET_KEY/);
+    expect(() => loadContactConfig({ TURNSTILE_SECRET_KEY: '0xBBB\r\nx' })).toThrow();
+    expect(loadContactConfig({}).turnstile).toEqual({ siteKey: undefined, secret: undefined });
   });
 });

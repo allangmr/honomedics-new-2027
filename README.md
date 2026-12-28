@@ -37,6 +37,8 @@ Todas son **privadas**: solo las lee el servidor y nunca se incluyen en el HTML 
 | `RESEND_API_KEY` | Sí, para enviar | Clave de API de Resend con permiso de envío ([API Keys](https://resend.com/api-keys)). |
 | `CONTACT_TO` | No | Destinatario de las solicitudes. Valor propuesto: `honomedics@gmail.com`. |
 | `CONTACT_FROM` | No | Remitente. Debe pertenecer a un **dominio verificado** en Resend. Valor propuesto: `Honomedics <contacto@honomedics.com>`. |
+| `TURNSTILE_SITE_KEY` | No | Clave pública del widget de Cloudflare Turnstile (se incluye en el HTML). |
+| `TURNSTILE_SECRET_KEY` | No | Clave secreta de Turnstile. Si falta, el widget no se muestra y la verificación se omite; si hay clave del sitio, esta es obligatoria. |
 | `HOST`, `PORT` | No | Solo para el servidor Node en producción (por defecto `0.0.0.0:4321`). |
 
 ### Verificar el dominio y configurar el remitente
@@ -46,6 +48,17 @@ Todas son **privadas**: solo las lee el servidor y nunca se incluyen en el HTML 
 3. Use en `CONTACT_FROM` una dirección de ese dominio, por ejemplo `Honomedics <contacto@honomedics.com>`. Gmail no permite enviar en su nombre: no use `@gmail.com` como remitente.
 4. El destinatario (`CONTACT_TO`) sí puede ser `honomedics@gmail.com`. El correo validado del visitante se asigna a **Reply-To**, de modo que el equipo puede responder directamente desde Gmail.
 
+## Protección contra bots (Cloudflare Turnstile)
+
+1. En Cloudflare, abra **Turnstile** y pulse **Add widget**.
+2. En *Widget name* escriba `Honomedics — formulario`. En *Hostname Management* añada `honomedics.com`, `www.honomedics.com` y, mientras prueba, `honomedics-new-2027.vercel.app`.
+3. En *Widget Mode* elija **Managed** (Cloudflare decide cuándo pedir una comprobación).
+4. Copie la **Site Key** en `TURNSTILE_SITE_KEY` y la **Secret Key** en `TURNSTILE_SECRET_KEY`.
+
+El widget se carga de forma diferida y su token se valida en el servidor con Cloudflare antes de enviar el correo. Si Cloudflare no responde, el envío se rechaza (nunca se acepta sin comprobar). Cada cambio de estas variables requiere un despliegue nuevo; Vercel lo hace automáticamente al guardarlas.
+
+Para desarrollo local, Cloudflare publica claves de prueba que no requieren dominio: clave del sitio `1x00000000000000000000AA` y clave secreta `1x0000000000000000000000000000000AA` (aceptan cualquier token). No las use en producción.
+
 ## Comprobaciones y pruebas
 
 ```bash
@@ -54,7 +67,7 @@ npm test        # vitest: validación, manejador del formulario con Resend simul
 npm run build   # compilación de producción en dist/
 ```
 
-Las pruebas automáticas cubren: envío correcto (con un proveedor simulado), validación por campo, inyección de cabeceras, límites de longitud, campo trampa, envío demasiado rápido, límite de solicitudes (429), cuerpo demasiado grande (413), tipo de contenido no admitido (415), configuración ausente (503), error del proveedor (502) y respuesta HTML para envíos sin JavaScript.
+Las pruebas automáticas cubren: envío correcto (con un proveedor simulado), validación por campo, inyección de cabeceras, límites de longitud, campo trampa, envío demasiado rápido, token de Turnstile ausente, inválido, válido o sin respuesta de Cloudflare, límite de solicitudes (429), cuerpo demasiado grande (413), tipo de contenido no admitido (415), configuración ausente (503), error del proveedor (502) y respuesta HTML para envíos sin JavaScript.
 
 ## Despliegue
 

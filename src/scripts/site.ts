@@ -6,6 +6,7 @@
 
 const DESKTOP_QUERY = '(min-width: 64rem)';
 
+
 /* 1. Menú móvil accesible: cierre con Escape y devolución del foco. */
 function setupMenu(): void {
   const button = document.getElementById('menu-boton');
@@ -135,8 +136,10 @@ function setupForm(): void {
     });
   };
 
-  const showErrors = (errors: Record<string, string>): void => {
+  /** Muestra los errores por campo y devuelve los mensajes que no corresponden a un campo. */
+  const showErrors = (errors: Record<string, string>): string[] => {
     const invalid: HTMLElement[] = [];
+    const general: string[] = [];
     Object.entries(errors).forEach(([field, message]) => {
       const control = form.elements.namedItem(field);
       const output = form.querySelector<HTMLElement>(`[data-error-for="${field}"]`);
@@ -144,9 +147,12 @@ function setupForm(): void {
       if (control instanceof HTMLElement) {
         control.setAttribute('aria-invalid', 'true');
         invalid.push(control);
+      } else {
+        general.push(message);
       }
     });
     invalid[0]?.focus();
+    return general;
   };
 
   // Marca de tiempo de carga: el servidor rechaza envíos demasiado rápidos (bots).
@@ -174,8 +180,8 @@ function setupForm(): void {
         if (startedAt instanceof HTMLInputElement) startedAt.value = String(Date.now());
         render('success', 'Gracias. Recibimos su solicitud.', false);
       } else if (response.status === 400 && payload.errors) {
-        showErrors(payload.errors as Record<string, string>);
-        render('error', 'Revise los campos marcados.', false);
+        const general = showErrors(payload.errors as Record<string, string>);
+        render('error', general.length > 0 ? general.join(' ') : 'Revise los campos marcados.', false);
       } else if (response.status === 429) {
         render('error', 'Hemos recibido demasiados envíos desde su conexión. Espere unos minutos e intente de nuevo.', true);
       } else {
@@ -194,6 +200,8 @@ function setupForm(): void {
     } finally {
       if (submit) submit.disabled = false;
       if (submitLabel) submitLabel.textContent = 'Enviar solicitud';
+      // Los tokens de Turnstile son de un solo uso: se genera uno nuevo para el reintento.
+      window.turnstile?.reset();
     }
   });
 }
