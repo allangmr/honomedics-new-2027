@@ -198,7 +198,15 @@ function setupForm(): void {
   });
 }
 
+/* 5. Año del pie siempre actual, aunque el sitio lleve tiempo sin recompilar. */
+function setupCurrentYear(): void {
+  document.querySelectorAll<HTMLElement>('[data-ano]').forEach((element) => {
+    element.textContent = String(new Date().getFullYear());
+  });
+}
+
 setupMenu();
 setupActiveNav();
+setupCurrentYear();
 setupSubjectPreselect();
 setupForm();

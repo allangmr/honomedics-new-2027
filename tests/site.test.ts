@@ -40,3 +40,12 @@ describe('datos del sitio', () => {
     for (const item of nav) expect(item.href).toBe(`/#${item.id}`);
   });
 });
+
+describe('año del pie', () => {
+  it('el pie muestra el año en curso', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const footer = await readFile(new URL('../src/components/Footer.astro', import.meta.url), 'utf8');
+    expect(footer).toContain('new Date().getFullYear()');
+    expect(footer).toContain('data-ano');
+  });
+});

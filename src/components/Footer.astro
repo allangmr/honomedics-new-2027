@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import { contact, nav, site } from '../lib/site';
 import logo from '../assets/brand/honomedics-logo.png';
 
+// Año de compilación como respaldo; el script del cliente lo mantiene actual.
 const year = new Date().getFullYear();
 ---
 
@@ -78,7 +79,9 @@ const year = new Date().getFullYear();
 
   <div class="border-t border-ice-200">
     <div class="shell flex flex-col gap-2 py-6 text-sm text-ink-500 sm:flex-row sm:items-center sm:justify-between">
-      <p>© {year} {site.name}. Todos los derechos reservados.</p>
+      <p>
+        © <span data-ano>{year}</span> {site.name}. Todos los derechos reservados.
+      </p>
       <p>Honomedics gestiona cobros; no es un centro de atención médica.</p>
     </div>
   </div>
